@@ -28,6 +28,7 @@ jobs:
           SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
         run: |
           set -euo pipefail
+          echo "::add-mask::$SDK_DOWNLOAD_URL"
           archive="$RUNNER_TEMP/DiscordSocialSdk-1.11.25943.zip"
           output="$RUNNER_TEMP/discord-sdk-inspection"
           mkdir -p "$output"
