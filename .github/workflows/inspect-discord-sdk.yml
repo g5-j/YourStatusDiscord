@@ -144,7 +144,7 @@ jobs:
                 echo "### $variant"
                 for klass in com.discord.socialsdk.DiscordSocialSdkInit com.discord.socialsdk.DiscordRpcClient com.discord.socialsdk.NativeCalls com.discord.socialsdk.AuthenticationActivity; do
                   echo "--- $klass"
-                  javap -classpath "$jarfile" -p -s "$klass" 2>&1 | sed -n '1,180p' || true
+                  javap -classpath "$jarfile" -p -s -c "$klass" 2>&1 | sed -n '1,180p' || true
                 done
               fi
             done
