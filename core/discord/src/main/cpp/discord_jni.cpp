@@ -7,6 +7,8 @@
 #include <utility>
 
 #include <android/log.h>
+
+#define DISCORDPP_IMPLEMENTATION
 #include <discordpp.h>
 
 namespace {
