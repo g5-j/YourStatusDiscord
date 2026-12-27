@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.g5j.yourstatusdiscord.design.YourStatusTheme
 import com.g5j.yourstatusdiscord.feature.home.HomeScreen
 import com.g5j.yourstatusdiscord.feature.settings.SettingsScreen
-import com.g5j.yourstatusdiscord.monitoring.ForegroundAppDetector
-import com.g5j.yourstatusdiscord.monitoring.ForegroundAppState
+import com.g5j.yourstatusdiscord.monitoring.MonitoringStateStore
+import com.g5j.yourstatusdiscord.monitoring.MonitoringSnapshot
 import com.g5j.yourstatusdiscord.monitoring.UsageAccessManager
 import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.basic.Button
@@ -38,11 +38,13 @@ import top.yukonga.miuix.kmp.basic.Text
 
 class MainActivity : ComponentActivity() {
     private lateinit var usageAccessManager: UsageAccessManager
+    private lateinit var monitoringStateStore: MonitoringStateStore
     private val usageAccessGranted = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         usageAccessManager = UsageAccessManager(this)
+        monitoringStateStore = MonitoringStateStore(this)
         usageAccessGranted.value = usageAccessManager.hasAccess()
 
         setContent {
@@ -50,7 +52,9 @@ class MainActivity : ComponentActivity() {
                 usageAccessGranted = usageAccessGranted.value,
                 onOpenUsageAccess = {
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                }
+                },
+                onStartMonitoring = { MonitoringForegroundService.start(this) },
+                onStopMonitoring = { MonitoringForegroundService.stop(this) }
             )
         }
     }
@@ -59,6 +63,11 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (::usageAccessManager.isInitialized) {
             usageAccessGranted.value = usageAccessManager.hasAccess()
+            if (usageAccessGranted.value) {
+                MonitoringForegroundService.ensureStartedIfEnabled(this)
+            } else if (::monitoringStateStore.isInitialized && monitoringStateStore.isEnabled()) {
+                MonitoringForegroundService.stop(this)
+            }
         }
     }
 }
@@ -68,22 +77,20 @@ private enum class MainTab { HOME, SETTINGS }
 @Composable
 private fun YourStatusApp(
     usageAccessGranted: Boolean,
-    onOpenUsageAccess: () -> Unit
+    onOpenUsageAccess: () -> Unit,
+    onStartMonitoring: () -> Unit,
+    onStopMonitoring: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME.name) }
     var language by rememberSaveable { mutableStateOf("en") }
     var theme by rememberSaveable { mutableStateOf("system") }
-    var foregroundAppState by remember { mutableStateOf(ForegroundAppState()) }
+    var monitoringSnapshot by remember { mutableStateOf(MonitoringSnapshot()) }
 
     val context = LocalContext.current
-    val foregroundAppDetector = remember(context) { ForegroundAppDetector(context) }
+    val monitoringStateStore = remember(context) { MonitoringStateStore(context) }
 
-    LaunchedEffect(usageAccessGranted) {
-        if (usageAccessGranted) {
-            foregroundAppDetector.observe().collect { foregroundAppState = it }
-        } else {
-            foregroundAppState = ForegroundAppState()
-        }
+    LaunchedEffect(monitoringStateStore) {
+        monitoringStateStore.observe().collect { monitoringSnapshot = it }
     }
 
     YourStatusTheme(themeMode = theme) {
@@ -141,8 +148,11 @@ private fun YourStatusApp(
                         HomeScreen(
                             isArabic = isArabic,
                             usageAccessGranted = usageAccessGranted,
-                            foregroundAppState = foregroundAppState,
-                            onOpenUsageAccess = onOpenUsageAccess
+                            foregroundAppState = monitoringSnapshot.foregroundAppState,
+                            monitoringEnabled = monitoringSnapshot.enabled,
+                            onOpenUsageAccess = onOpenUsageAccess,
+                            onStartMonitoring = onStartMonitoring,
+                            onStopMonitoring = onStopMonitoring
                         )
                     } else {
                         SettingsScreen(
