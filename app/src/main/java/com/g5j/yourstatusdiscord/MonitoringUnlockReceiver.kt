@@ -10,6 +10,7 @@ class MonitoringUnlockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_USER_PRESENT) return
         val appContext = context.applicationContext
+        MonitoringForegroundService.cancelIdleShutdown(appContext)
         if (MonitoringStateStore(appContext).isEnabled() && UsageAccessManager(appContext).hasAccess()) {
             MonitoringForegroundService.ensureStartedIfEnabled(appContext)
         }
