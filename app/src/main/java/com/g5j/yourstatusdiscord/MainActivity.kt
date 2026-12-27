@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -114,11 +116,14 @@ private fun YourStatusApp(
 
     YourStatusTheme(themeMode = theme) {
         val isArabic = language == "ar"
+        val useBlackBackground = theme == "dark" ||
+            ((theme == "system" || theme == "dynamic") && isSystemInDarkTheme())
+        val appBackground = if (useBlackBackground) Color(0xFF000000) else MiuixTheme.colorScheme.background
         androidx.compose.runtime.CompositionLocalProvider(
             LocalLayoutDirection provides if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
             Scaffold(
-                containerColor = MiuixTheme.colorScheme.background,
+                containerColor = appBackground,
                 bottomBar = {
                     NavigationBar {
                         NavigationBarItem(
@@ -139,7 +144,7 @@ private fun YourStatusApp(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MiuixTheme.colorScheme.background)
+                            .background(appBackground)
                             .padding(innerPadding)
                             .padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
