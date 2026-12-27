@@ -169,6 +169,7 @@ private fun ThemeOption(
             .animateContentSize(),
         cornerRadius = 16.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        showIndication = true,
         onClick = onClick
     ) {
         Row(
@@ -196,7 +197,7 @@ private fun ThemeOption(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = if (title == "العربية" || title == "English") "✓" else "✓",
+                        text = "✓",
                         color = Color.White
                     )
                 }
