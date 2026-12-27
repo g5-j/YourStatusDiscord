@@ -92,6 +92,7 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
 
         if (!name.empty()) {
             activity.SetName(name);
+            activity.SetStatusDisplayType(discordpp::StatusDisplayTypes::Details);
             activity.SetType(activityType == 3
                 ? discordpp::ActivityTypes::Watching
                 : discordpp::ActivityTypes::Playing);
