@@ -5,7 +5,6 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -17,6 +16,7 @@ class ForegroundAppDetector(context: Context) {
     private val usageAccessManager = UsageAccessManager(appContext)
     private val packageManager = appContext.packageManager
     private val ownPackage = appContext.packageName
+
     private val homePackage: String? by lazy {
         packageManager.resolveActivity(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
@@ -45,30 +45,24 @@ class ForegroundAppDetector(context: Context) {
 
                 while (events.hasNextEvent()) {
                     events.getNextEvent(event)
-                    val packageName = event.packageName ?: continue
+                    val packageName = event.packageName
 
-                    when (event.eventType) {
-                        UsageEvents.Event.ACTIVITY_RESUMED,
-                        UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                            current = resolveForegroundApp(packageName)
+                    when {
+                        event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+                            event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                            current = packageName?.let(::resolveForegroundApp)
                         }
 
-                        UsageEvents.Event.ACTIVITY_PAUSED,
-                        UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                            if (current?.packageName == packageName) {
-                                current = null
-                            }
+                        event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
+                            event.eventType == UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                            if (current?.packageName == packageName) current = null
                         }
 
-                        UsageEvents.Event.SCREEN_NON_INTERACTIVE,
-                        UsageEvents.Event.KEYGUARD_SHOWN -> {
+                        event.eventType == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+                            event.eventType == UsageEvents.Event.KEYGUARD_SHOWN -> {
                             current = null
                         }
                     }
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    // Screen and keyguard events are handled above when the device reports them.
                 }
 
                 emit(current)
