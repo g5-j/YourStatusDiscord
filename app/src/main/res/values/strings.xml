@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">YourStatusDiscord</string>
+    <string name="monitoring_notification_channel">App monitoring</string>
+    <string name="monitoring_notification_channel_description">Shows when foreground app monitoring is active.</string>
+    <string name="monitoring_notification_text">Monitoring the app currently in the foreground</string>
+    <string name="stop_monitoring">Stop monitoring</string>
 </resources>
