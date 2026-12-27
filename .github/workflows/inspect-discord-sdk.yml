@@ -137,6 +137,31 @@ jobs:
               done
             done
             echo
+            echo "## Android Java API signatures"
+            for variant in debug release; do
+              jarfile="$root/aar-$variant/libs/discord_partner_sdk.jar"
+              if [[ -f "$jarfile" ]]; then
+                echo "### $variant"
+                for klass in com.discord.socialsdk.DiscordSocialSdkInit com.discord.socialsdk.DiscordRpcClient com.discord.socialsdk.NativeCalls com.discord.socialsdk.AuthenticationActivity; do
+                  echo "--- $klass"
+                  javap -classpath "$jarfile" -p -s "$klass" 2>&1 | sed -n '1,180p' || true
+                done
+              fi
+            done
+            echo
+            echo "## Activity C++ method declarations"
+            for variant in debug release; do
+              header="$root/aar-$variant/prefab/modules/discord_partner_sdk/include/discordpp.h"
+              if [[ -f "$header" ]]; then
+                echo "### $variant"
+                sed -n '1330,1400p' "$header"
+                sed -n '4100,4135p' "$header"
+                sed -n '5210,5260p' "$header"
+                sed -n '5570,5590p' "$header"
+              fi
+            done
+            echo
+            echo
             echo "## License notices"
             unzip -p "$archive" discord_social_sdk/License-Notices.txt | sed -n '1,250p'
             echo
