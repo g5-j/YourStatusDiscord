@@ -42,8 +42,8 @@ jobs:
           sha256sum "$archive" > "$root/report/sdk-archive-sha256.txt"
           unzip -Z1 "$archive" > "$root/report/archive-files.txt"
 
-          debug_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/debug/discord_partner_sdk\.aar$' | head -1)"
-          release_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/release/discord_partner_sdk\.aar$' | head -1)"
+          debug_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/debug/discord_partner_sdk\.aar$' | sed -n '1p')"
+          release_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/release/discord_partner_sdk\.aar$' | sed -n '1p')"
           [[ -n "$debug_aar" && -n "$release_aar" ]] || {
             echo "::error::Expected Android AAR files were not found in SDK archive."
             exit 1
@@ -74,7 +74,7 @@ jobs:
               echo "### $variant"
               if [[ -f "$root/aar-$variant/AndroidManifest.xml" ]]; then
                 file "$root/aar-$variant/AndroidManifest.xml"
-                strings "$root/aar-$variant/AndroidManifest.xml" | head -100
+                strings "$root/aar-$variant/AndroidManifest.xml" | sed -n '1p'00
               else
                 echo "No AndroidManifest.xml"
               fi
@@ -89,7 +89,7 @@ jobs:
                 readelf -h "$so" | grep -E 'Class:|Data:|Machine:|Type:'
                 readelf -d "$so" | grep -E 'NEEDED|SONAME' || true
                 echo "Exported Discord API symbols (sample):"
-                nm -D --defined-only -C "$so" 2>/dev/null | grep -Ei 'discordpp|discord::|Discord' | head -80 || true
+                nm -D --defined-only -C "$so" 2>/dev/null | grep -Ei 'discordpp|discord::|Discord' | sed -n '1,80p' || true
               done
             done
             echo
@@ -97,7 +97,7 @@ jobs:
             for variant in debug release; do
               echo "### $variant"
               if [[ -f "$root/aar-$variant/classes.jar" ]]; then
-                jar tf "$root/aar-$variant/classes.jar" | head -250
+                jar tf "$root/aar-$variant/classes.jar" | sed -n '1,250p'
               else
                 echo "No classes.jar"
               fi
@@ -105,15 +105,15 @@ jobs:
             echo
             echo "## SDK C/C++ public headers"
             for header in discordpp.h cdiscord.h discord_partner_sdk.h; do
-              path="$(unzip -Z1 "$archive" | grep -E "^discord_social_sdk/include/$header$" | head -1 || true)"
+              path="$(unzip -Z1 "$archive" | grep -E "^discord_social_sdk/include/$header$" | sed -n '1p' || true)"
               if [[ -n "$path" ]]; then
                 echo "### $header"
-                unzip -p "$archive" "$path" | grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' | head -160 || true
+                unzip -p "$archive" "$path" | grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' | sed -n '1p'60 || true
               fi
             done
             echo
             echo "## License notices"
-            unzip -p "$archive" discord_social_sdk/License-Notices.txt | head -250
+            unzip -p "$archive" discord_social_sdk/License-Notices.txt | sed -n '1,250p'
             echo
             echo "## Packaging and integration notes"
             echo "- Native libraries must include the device ABI, normally arm64-v8a for current Android phones."
