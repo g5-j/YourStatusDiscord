@@ -2,15 +2,18 @@ name: Inspect Discord Social SDK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-discord-sdk.yml"
 
 permissions:
   contents: read
 
 jobs:
   inspect-sdk:
-    name: Download and inspect official SDK package
+    name: Inspect Android AAR, native ABI and public API
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Validate download secret
         env:
@@ -18,47 +21,114 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${SDK_DOWNLOAD_URL}" ]]; then
-            echo "::error::Add DISCORD_SOCIAL_SDK_DOWNLOAD_URL in repository Actions secrets before running this workflow."
+            echo "::error::Add DISCORD_SOCIAL_SDK_DOWNLOAD_URL in repository Actions secrets."
             exit 1
           fi
           echo "::add-mask::${SDK_DOWNLOAD_URL}"
 
-      - name: Download and inspect SDK archive
+      - name: Download SDK and inspect Android package
         env:
           SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
         run: |
           set -euo pipefail
           echo "::add-mask::$SDK_DOWNLOAD_URL"
+          root="$RUNNER_TEMP/discord-sdk-deep-inspection"
           archive="$RUNNER_TEMP/DiscordSocialSdk-1.11.25943.zip"
-          output="$RUNNER_TEMP/discord-sdk-inspection"
-          mkdir -p "$output"
+          mkdir -p "$root/aar-debug" "$root/aar-release" "$root/report"
 
           curl --fail --location --silent --show-error \
-            --retry 2 --retry-all-errors --connect-timeout 30 --max-time 2400 \
+            --retry 2 --retry-all-errors --connect-timeout 30 --max-time 3000 \
             "$SDK_DOWNLOAD_URL" --output "$archive"
+          sha256sum "$archive" > "$root/report/sdk-archive-sha256.txt"
+          unzip -Z1 "$archive" > "$root/report/archive-files.txt"
 
-          echo "::add-mask::$SDK_DOWNLOAD_URL"
-          echo "Archive size: $(du -h "$archive" | cut -f1)"
-          sha256sum "$archive" | tee "$output/sha256.txt"
+          debug_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/debug/discord_partner_sdk\.aar$' | head -1)"
+          release_aar="$(unzip -Z1 "$archive" | grep -E '^discord_social_sdk/lib/release/discord_partner_sdk\.aar$' | head -1)"
+          [[ -n "$debug_aar" && -n "$release_aar" ]] || {
+            echo "::error::Expected Android AAR files were not found in SDK archive."
+            exit 1
+          }
 
-          unzip -Z1 "$archive" > "$output/all-files.txt"
-          grep -Ei '(^|/)(android|jni|include|libs?)(/|$)|\.(aar|so|h|hpp)$|(^|/)(license|licence|notice)([^/]*)$' \
-            "$output/all-files.txt" > "$output/android-and-native-candidates.txt" || true
+          unzip -p "$archive" "$debug_aar" > "$root/debug.aar"
+          unzip -p "$archive" "$release_aar" > "$root/release.aar"
+          unzip -q "$root/debug.aar" -d "$root/aar-debug"
+          unzip -q "$root/release.aar" -d "$root/aar-release"
 
-          echo "Total archive entries: $(wc -l < "$output/all-files.txt")"
-          echo "Android/native/license candidates: $(wc -l < "$output/android-and-native-candidates.txt")"
-          echo "Top-level entries:"
-          awk -F/ 'NF { print $1 }' "$output/all-files.txt" | sort -u | head -100
-          echo "Candidate paths:"
-          sed -n '1,500p' "$output/android-and-native-candidates.txt"
+          {
+            echo "# Discord Social SDK 1.11.25943 — Android inspection"
+            echo
+            echo "## Archive"
+            cat "$root/report/sdk-archive-sha256.txt"
+            echo
+            echo "## AAR files"
+            ls -lh "$root/debug.aar" "$root/release.aar"
+            echo
+            echo "## Debug AAR contents"
+            unzip -Z1 "$root/debug.aar"
+            echo
+            echo "## Release AAR contents"
+            unzip -Z1 "$root/release.aar"
+            echo
+            echo "## Android manifests"
+            for variant in debug release; do
+              echo "### $variant"
+              if [[ -f "$root/aar-$variant/AndroidManifest.xml" ]]; then
+                file "$root/aar-$variant/AndroidManifest.xml"
+                strings "$root/aar-$variant/AndroidManifest.xml" | head -100
+              else
+                echo "No AndroidManifest.xml"
+              fi
+            done
+            echo
+            echo "## Native library ABI and ELF metadata"
+            for variant in debug release; do
+              echo "### $variant"
+              find "$root/aar-$variant" -type f -name '*.so' -print0 | while IFS= read -r -d '' so; do
+                echo "--- $so"
+                file "$so"
+                readelf -h "$so" | grep -E 'Class:|Data:|Machine:|Type:'
+                readelf -d "$so" | grep -E 'NEEDED|SONAME' || true
+                echo "Exported Discord API symbols (sample):"
+                nm -D --defined-only -C "$so" 2>/dev/null | grep -Ei 'discordpp|discord::|Discord' | head -80 || true
+              done
+            done
+            echo
+            echo "## Java/Kotlin API classes"
+            for variant in debug release; do
+              echo "### $variant"
+              if [[ -f "$root/aar-$variant/classes.jar" ]]; then
+                jar tf "$root/aar-$variant/classes.jar" | head -250
+              else
+                echo "No classes.jar"
+              fi
+            done
+            echo
+            echo "## SDK C/C++ public headers"
+            for header in discordpp.h cdiscord.h discord_partner_sdk.h; do
+              path="$(unzip -Z1 "$archive" | grep -E "^discord_social_sdk/include/$header$" | head -1 || true)"
+              if [[ -n "$path" ]]; then
+                echo "### $header"
+                unzip -p "$archive" "$path" | grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' | head -160 || true
+              fi
+            done
+            echo
+            echo "## License notices"
+            unzip -p "$archive" discord_social_sdk/License-Notices.txt | head -250
+            echo
+            echo "## Packaging and integration notes"
+            echo "- Native libraries must include the device ABI, normally arm64-v8a for current Android phones."
+            echo "- JNI/C++ integration must match the exact SDK headers and exported symbols above."
+            echo "- AAR transitive dependencies and manifest requirements must be reviewed before app integration."
+          } | tee "$root/report/android-sdk-inspection.md"
 
-      - name: Upload SDK inventory
+          cp "$root/report/android-sdk-inspection.md" "$root/report/README.txt"
+          cp "$root/report/sdk-archive-sha256.txt" "$root/report/"
+          cp "$root/report/archive-files.txt" "$root/report/"
+
+      - name: Upload deep inspection report
         uses: actions/upload-artifact@v4
         with:
-          name: DiscordSocialSdk-1.11.25943-inventory
-          path: |
-            ${{ runner.temp }}/discord-sdk-inspection/all-files.txt
-            ${{ runner.temp }}/discord-sdk-inspection/android-and-native-candidates.txt
-            ${{ runner.temp }}/discord-sdk-inspection/sha256.txt
+          name: DiscordSocialSdk-1.11.25943-android-deep-inspection
+          path: ${{ runner.temp }}/discord-sdk-deep-inspection/report/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
