@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -39,9 +40,9 @@ fun YourStatusTheme(
         "light" -> false
         else -> systemDark
     }
+    val background = if (isDark) Color(0xFF000000) else MiuixTheme.colorScheme.background
 
     MiuixTheme(controller = controller) {
-        val background = MiuixTheme.colorScheme.background
         SideEffect {
             val window = (context as? Activity)?.window
             if (window != null) {
