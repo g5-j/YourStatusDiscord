@@ -3,37 +3,28 @@ package com.g5j.yourstatusdiscord.discord
 import android.app.Activity
 import android.util.Log
 
-/**
- * Owns the unauthenticated Discord Android RPC Rich Presence client.
- *
- * The SDK requires an Activity once to install its Android application context.
- * Monitoring itself remains in the app's foreground service.
- */
 object DiscordPresenceClient {
     private const val TAG = "YourStatusDiscord"
     private const val SDK_INIT_CLASS = "com.discord.socialsdk.DiscordSocialSdkInit"
     private const val APPLICATION_ID = 1586862487997911185L
 
-    @Volatile
-    private var sdkInitialized = false
+    @Volatile private var sdkInitialized = false
+    @Volatile private var nativeClientStarted = false
 
-    @Volatile
-    private var nativeClientStarted = false
+    private data class PublishedPresence(
+        val name: String?,
+        val details: String?,
+        val state: String?,
+        val startedAtSeconds: Long
+    )
 
-    private var lastPublishedName: String? = null
+    private var lastPublishedPresence: PublishedPresence? = null
 
-    /**
-     * Must be called from an Activity before starting the monitoring service.
-     * The SDK's public Android bootstrap API accepts an Activity, not a Context.
-     */
     @Synchronized
     fun initialize(activity: Activity): Boolean {
         return try {
             val initializer = Class.forName(SDK_INIT_CLASS)
-            initializer
-                .getMethod("setEngineActivity", Activity::class.java)
-                .invoke(null, activity)
-
+            initializer.getMethod("setEngineActivity", Activity::class.java).invoke(null, activity)
             System.loadLibrary("yourstatusdiscord_jni")
             sdkInitialized = true
             true
@@ -48,7 +39,6 @@ object DiscordPresenceClient {
     fun start(): Boolean {
         if (!sdkInitialized) return false
         if (nativeClientStarted) return true
-
         return try {
             nativeClientStarted = nativeStart(APPLICATION_ID)
             nativeClientStarted
@@ -59,23 +49,24 @@ object DiscordPresenceClient {
         }
     }
 
-    /**
-     * Publishes only the foreground application's visible label.
-     * A null or blank name clears the current Rich Presence.
-     */
     @Synchronized
-    fun update(applicationName: String?) {
+    fun update(
+        name: String?,
+        details: String? = null,
+        state: String? = null,
+        startedAtSeconds: Long = 0L
+    ) {
         if (!nativeClientStarted && !start()) return
-
-        val normalizedName = applicationName
-            ?.trim()
-            ?.takeIf(String::isNotEmpty)
-
-        if (normalizedName == lastPublishedName) return
+        val normalizedName = name?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedDetails = details?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedState = state?.trim()?.takeIf(String::isNotEmpty)
+        val timestamp = if (normalizedName == null) 0L else startedAtSeconds
+        val presence = PublishedPresence(normalizedName, normalizedDetails, normalizedState, timestamp)
+        if (presence == lastPublishedPresence) return
 
         try {
-            if (nativeUpdatePresence(normalizedName)) {
-                lastPublishedName = normalizedName
+            if (nativeUpdatePresence(normalizedName, normalizedDetails, normalizedState, timestamp)) {
+                lastPublishedPresence = presence
             }
         } catch (error: Throwable) {
             Log.e(TAG, "Discord Rich Presence update failed", error)
@@ -83,10 +74,13 @@ object DiscordPresenceClient {
     }
 
     @Synchronized
-    fun clear() {
-        update(null)
-    }
+    fun clear() = update(null, null, null, 0L)
 
     private external fun nativeStart(applicationId: Long): Boolean
-    private external fun nativeUpdatePresence(applicationName: String?): Boolean
+    private external fun nativeUpdatePresence(
+        name: String?,
+        details: String?,
+        state: String?,
+        startedAtSeconds: Long
+    ): Boolean
 }
