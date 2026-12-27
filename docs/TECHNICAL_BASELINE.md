@@ -126,6 +126,6 @@ Use MVVM, Kotlin Coroutines, and Flow where appropriate. Keep platform services 
 
 ## 7. Current repository state
 
-The repository was confirmed accessible and empty at initial inspection. No existing source files or project configuration were present to preserve.
+The repository was confirmed accessible and empty at initial inspection. The first implementation commits now add a multi-module Android project, Kotlin/Compose build configuration, Miuix theme integration, initial Home and Settings screens, and GitHub Actions build automation.
 
-No Gradle wrapper, Android build files, Discord SDK binaries, or APK have been generated in this setup commit. Those must be added only after selecting and verifying a mutually compatible Android Gradle Plugin, Kotlin/Compose compiler toolchain, Miuix release, and official Discord SDK package.
+The first CI run is in progress. No Gradle wrapper JAR, Discord SDK binaries, or APK are committed. CI installs Gradle 8.13 directly; local wrapper generation is deferred until the first CI build confirms the selected toolchain. Discord SDK integration remains gated on obtaining and verifying the official Android SDK package.
