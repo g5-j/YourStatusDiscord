@@ -75,8 +75,8 @@ class MonitoringForegroundService : Service() {
                 ForegroundAppDetector(applicationContext).observe().collect { state ->
                     stateStore.updateForegroundAppState(state)
                 }
-            } catch (_: CancellationException) {
-                throw
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: SecurityException) {
                 stateStore.setEnabled(false)
                 stopSelf()
