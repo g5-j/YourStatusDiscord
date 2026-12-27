@@ -10,8 +10,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.os.Handler
-import android.os.Looper
+import android.app.AlarmManager
+import android.os.SystemClock
 import android.os.PowerManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
@@ -34,7 +34,6 @@ class MonitoringForegroundService : Service() {
     private lateinit var stateStore: MonitoringStateStore
     private var serviceScope: CoroutineScope? = null
     private var monitoringJob: Job? = null
-    private val idleHandler = Handler(Looper.getMainLooper())
     private var screenOffAt: Long = 0L
     private var screenReceiverRegistered = false
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -43,13 +42,6 @@ class MonitoringForegroundService : Service() {
                 Intent.ACTION_SCREEN_OFF -> scheduleIdleShutdown()
                 Intent.ACTION_USER_PRESENT -> cancelIdleShutdown()
             }
-        }
-    }
-    private val idleShutdown = Runnable {
-        if (screenOffAt != 0L) {
-            stateStore.updateForegroundAppState(com.g5j.yourstatusdiscord.monitoring.ForegroundAppState())
-            stopMonitoring()
-            stopSelf()
         }
     }
 
@@ -103,13 +95,17 @@ class MonitoringForegroundService : Service() {
 
     private fun scheduleIdleShutdown() {
         screenOffAt = System.currentTimeMillis()
-        idleHandler.removeCallbacks(idleShutdown)
-        idleHandler.postDelayed(idleShutdown, SCREEN_OFF_TIMEOUT_MILLIS)
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + SCREEN_OFF_TIMEOUT_MILLIS,
+            idleTimeoutPendingIntent(this)
+        )
     }
 
     private fun cancelIdleShutdown() {
         screenOffAt = 0L
-        idleHandler.removeCallbacks(idleShutdown)
+        cancelIdleShutdown(this)
     }
 
     private fun startMonitoring() {
@@ -223,6 +219,25 @@ class MonitoringForegroundService : Service() {
         private const val STOP_REQUEST_CODE = 4108
         private const val OPEN_REQUEST_CODE = 4109
         private const val SCREEN_OFF_TIMEOUT_MILLIS = 600_000L
+        private const val ACTION_IDLE_TIMEOUT = "com.g5j.yourstatusdiscord.action.IDLE_TIMEOUT"
+        private const val IDLE_REQUEST_CODE = 4110
+
+        private fun idleTimeoutPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MonitoringIdleTimeoutReceiver::class.java).apply {
+                action = ACTION_IDLE_TIMEOUT
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                IDLE_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun cancelIdleShutdown(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.cancel(idleTimeoutPendingIntent(context))
+        }
         private const val ACTION_STOP = "com.g5j.yourstatusdiscord.action.STOP_MONITORING"
 
         fun start(context: Context) {
