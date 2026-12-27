@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.g5j.yourstatusdiscord"
     compileSdk = 37
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.g5j.yourstatusdiscord"
@@ -15,6 +16,29 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        if (file("libs/discord_partner_sdk.aar").exists()) {
+            ndk {
+                abiFilters += setOf("arm64-v8a")
+            }
+            externalNativeBuild {
+                cmake {
+                    cppFlags += "-std=c++17"
+                }
+            }
+        }
+    }
+
+    if (file("libs/discord_partner_sdk.aar").exists()) {
+        buildFeatures {
+            prefab = true
+        }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     buildFeatures {
@@ -45,6 +69,10 @@ android {
 }
 
 dependencies {
+    if (file("libs/discord_partner_sdk.aar").exists()) {
+        implementation(files("libs/discord_partner_sdk.aar"))
+    }
+
     implementation(project(":core:design"))
     implementation(project(":core:common"))
     implementation(project(":core:preferences"))
