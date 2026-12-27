@@ -42,7 +42,15 @@ class MonitoringForegroundService : Service() {
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> scheduleIdleShutdown()
+                Intent.ACTION_SCREEN_OFF -> {
+                    scheduleIdleShutdown()
+                    stateStore.updateForegroundAppState(
+                        com.g5j.yourstatusdiscord.monitoring.ForegroundAppState()
+                    )
+                    activePresencePackage = null
+                    activePresenceStartedAtSeconds = 0L
+                    DiscordPresenceClient.clear()
+                }
                 Intent.ACTION_USER_PRESENT -> cancelIdleShutdown()
             }
         }
@@ -138,7 +146,8 @@ class MonitoringForegroundService : Service() {
                                 presence.name,
                                 presence.details,
                                 presence.state,
-                                presence.startedAtSeconds
+                                presence.startedAtSeconds,
+                                presence.activityType
                             )
                         }
                     }
