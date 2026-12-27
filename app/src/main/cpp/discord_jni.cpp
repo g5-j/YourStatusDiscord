@@ -1,0 +1,103 @@
+#include <jni.h>
+
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+
+#include <android/log.h>
+
+#define DISCORDPP_IMPLEMENTATION
+#include <discordpp.h>
+
+namespace {
+
+constexpr char kLogTag[] = "YourStatusDiscord";
+constexpr uint64_t kExpectedApplicationId = 1586862487997911185ULL;
+
+std::mutex g_clientMutex;
+std::unique_ptr<discordpp::Client> g_client;
+
+void LogError(const char* message) {
+    __android_log_write(ANDROID_LOG_ERROR, kLogTag, message);
+}
+
+std::string ReadJString(JNIEnv* env, jstring value) {
+    if (value == nullptr) return {};
+
+    const char* chars = env->GetStringUTFChars(value, nullptr);
+    if (chars == nullptr) return {};
+
+    std::string result(chars);
+    env->ReleaseStringUTFChars(value, chars);
+    return result;
+}
+
+bool EnsureClientLocked(uint64_t applicationId) {
+    if (g_client) return true;
+
+    try {
+        g_client = std::make_unique<discordpp::Client>();
+        g_client->SetApplicationId(applicationId);
+        return true;
+    } catch (...) {
+        g_client.reset();
+        LogError("Failed to create Discord Social SDK client");
+        return false;
+    }
+}
+
+}  // namespace
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeStart(
+    JNIEnv*,
+    jobject,
+    jlong applicationId
+) {
+    std::lock_guard<std::mutex> lock(g_clientMutex);
+
+    const auto requestedId = static_cast<uint64_t>(applicationId);
+    if (requestedId != kExpectedApplicationId) {
+        LogError("Unexpected Discord Application ID");
+        return JNI_FALSE;
+    }
+
+    return EnsureClientLocked(requestedId) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresence(
+    JNIEnv* env,
+    jobject,
+    jstring applicationName
+) {
+    std::lock_guard<std::mutex> lock(g_clientMutex);
+
+    if (!EnsureClientLocked(kExpectedApplicationId)) {
+        return JNI_FALSE;
+    }
+
+    try {
+        discordpp::Activity activity;
+        const std::string name = ReadJString(env, applicationName);
+
+        if (!name.empty()) {
+            activity.SetName(name);
+            activity.SetType(discordpp::ActivityTypes::Playing);
+        }
+
+        // Android unauthenticated RPC Rich Presence does not call Client::Connect().
+        // An empty Activity clears the previously published presence.
+        g_client->UpdateRichPresence(
+            std::move(activity),
+            [](discordpp::ClientResult) {}
+        );
+
+        return JNI_TRUE;
+    } catch (...) {
+        LogError("Discord SDK rejected the Rich Presence update");
+        return JNI_FALSE;
+    }
+}
