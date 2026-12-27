@@ -4,7 +4,6 @@
 #include <memory>
 #include <mutex>
 #include <string>
-#include <string_view>
 #include <utility>
 
 #include <android/log.h>
@@ -97,10 +96,10 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
                 ? discordpp::ActivityTypes::Watching
                 : discordpp::ActivityTypes::Playing);
             if (!details.empty()) {
-                activity.SetDetails(std::string_view(details));
+                activity.SetDetails(details);
             }
             if (!state.empty()) {
-                activity.SetState(std::string_view(state));
+                activity.SetState(state);
             }
             if (startedAtSeconds > 0) {
                 discordpp::ActivityTimestamps timestamps;
