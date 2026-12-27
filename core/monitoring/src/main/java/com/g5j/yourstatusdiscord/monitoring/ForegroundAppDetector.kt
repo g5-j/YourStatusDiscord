@@ -24,15 +24,17 @@ class ForegroundAppDetector(context: Context) {
         )?.activityInfo?.packageName
     }
 
-    fun observe(pollIntervalMillis: Long = 1_000L): Flow<ForegroundApp?> = flow {
+    fun observe(pollIntervalMillis: Long = 1_000L): Flow<ForegroundAppState> = flow {
         var cursor = System.currentTimeMillis() - INITIAL_LOOKBACK_MILLIS
         var current: ForegroundApp? = null
-        emit(null)
+        var lastDetected: ForegroundApp? = null
+        emit(ForegroundAppState())
 
         while (true) {
             if (!usageAccessManager.hasAccess()) {
                 current = null
-                emit(null)
+                lastDetected = null
+                emit(ForegroundAppState())
                 delay(pollIntervalMillis)
                 cursor = System.currentTimeMillis() - INITIAL_LOOKBACK_MILLIS
                 continue
@@ -51,6 +53,7 @@ class ForegroundAppDetector(context: Context) {
                         event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
                             event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND -> {
                             current = packageName?.let(::resolveForegroundApp)
+                            if (current != null) lastDetected = current
                         }
 
                         event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
@@ -65,11 +68,12 @@ class ForegroundAppDetector(context: Context) {
                     }
                 }
 
-                emit(current)
+                emit(ForegroundAppState(current = current, lastDetected = lastDetected))
                 cursor = now
             } catch (_: SecurityException) {
                 current = null
-                emit(null)
+                lastDetected = null
+                emit(ForegroundAppState())
                 cursor = now - INITIAL_LOOKBACK_MILLIS
             }
 
