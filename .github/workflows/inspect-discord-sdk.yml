@@ -1,0 +1,63 @@
+name: Inspect Discord Social SDK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-sdk:
+    name: Download and inspect official SDK package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate download secret
+        env:
+          SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SDK_DOWNLOAD_URL}" ]]; then
+            echo "::error::Add DISCORD_SOCIAL_SDK_DOWNLOAD_URL in repository Actions secrets before running this workflow."
+            exit 1
+          fi
+          echo "::add-mask::${SDK_DOWNLOAD_URL}"
+
+      - name: Download and inspect SDK archive
+        env:
+          SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/DiscordSocialSdk-1.11.25943.zip"
+          output="$RUNNER_TEMP/discord-sdk-inspection"
+          mkdir -p "$output"
+
+          curl --fail --location --silent --show-error \
+            --retry 2 --retry-all-errors --connect-timeout 30 --max-time 2400 \
+            "$SDK_DOWNLOAD_URL" --output "$archive"
+
+          echo "::add-mask::$SDK_DOWNLOAD_URL"
+          echo "Archive size: $(du -h "$archive" | cut -f1)"
+          sha256sum "$archive" | tee "$output/sha256.txt"
+
+          unzip -Z1 "$archive" > "$output/all-files.txt"
+          grep -Ei '(^|/)(android|jni|include|libs?)(/|$)|\\.(aar|so|h|hpp)$|(^|/)(license|licence|notice)([^/]*)$' \
+            "$output/all-files.txt" > "$output/android-and-native-candidates.txt" || true
+
+          echo "Total archive entries: $(wc -l < "$output/all-files.txt")"
+          echo "Android/native/license candidates: $(wc -l < "$output/android-and-native-candidates.txt")"
+          echo "Top-level entries:"
+          awk -F/ 'NF { print $1 }' "$output/all-files.txt" | sort -u | head -100
+          echo "Candidate paths:"
+          sed -n '1,500p' "$output/android-and-native-candidates.txt"
+
+      - name: Upload SDK inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiscordSocialSdk-1.11.25943-inventory
+          path: |
+            ${{ runner.temp }}/discord-sdk-inspection/all-files.txt
+            ${{ runner.temp }}/discord-sdk-inspection/android-and-native-candidates.txt
+            ${{ runner.temp }}/discord-sdk-inspection/sha256.txt
+          if-no-files-found: error
+          retention-days: 7
