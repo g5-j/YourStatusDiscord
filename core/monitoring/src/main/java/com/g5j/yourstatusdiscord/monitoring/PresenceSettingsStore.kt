@@ -7,7 +7,8 @@ data class PresencePayload(
     val name: String,
     val details: String?,
     val state: String?,
-    val startedAtSeconds: Long
+    val startedAtSeconds: Long,
+    val activityType: Int
 )
 
 data class AppPresenceRule(
@@ -62,29 +63,27 @@ class PresenceSettingsStore(context: Context) {
 
         if (rule.hideName) {
             return PresencePayload(
-                name = "Using Android",
-                details = null,
+                name = "Android",
+                details = "App name hidden",
                 state = null,
-                startedAtSeconds = startedAtSeconds
+                startedAtSeconds = startedAtSeconds,
+                activityType = 0
             )
         }
 
         val kind = classify(app.packageName)
         val defaultName = when (kind) {
-            AppKind.GAME -> "Playing ${app.label}"
-            AppKind.VIDEO -> "Watching ${app.label}"
-            AppKind.SOCIAL -> "Using ${app.label}"
-            AppKind.BROWSER -> "Browsing the Web"
-            AppKind.HOME -> "On Home Screen"
-            AppKind.GENERAL -> "Using ${app.label}"
+            AppKind.GAME, AppKind.VIDEO, AppKind.SOCIAL, AppKind.GENERAL -> app.label
+            AppKind.BROWSER -> "Web Browser"
+            AppKind.HOME -> "Home Screen"
         }
         val defaultDetails = when (kind) {
             AppKind.GAME -> "Playing on Android"
             AppKind.VIDEO -> "Watching on Android"
-            AppKind.SOCIAL -> "On Android"
-            AppKind.BROWSER -> app.label
+            AppKind.SOCIAL -> "Using ${app.label}"
+            AppKind.BROWSER -> "Browsing the Web"
             AppKind.HOME -> null
-            AppKind.GENERAL -> "On Android"
+            AppKind.GENERAL -> "Using ${app.label}"
         }
 
         return PresencePayload(
@@ -93,7 +92,8 @@ class PresenceSettingsStore(context: Context) {
                 .take(MAX_TEXT_LENGTH)
                 .ifBlank { null },
             state = rule.customState.take(MAX_TEXT_LENGTH).ifBlank { null },
-            startedAtSeconds = startedAtSeconds
+            startedAtSeconds = startedAtSeconds,
+            activityType = if (kind == AppKind.VIDEO) 3 else 0
         )
     }
 
