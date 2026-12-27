@@ -28,6 +28,33 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK, NDK and CMake
+        uses: android-actions/setup-android@v3
+
+      - name: Install native build tools
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Prepare official Discord Social SDK release AAR
+        if: ${{ github.event_name != 'pull_request' || secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL != '' }}
+        env:
+          SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SDK_DOWNLOAD_URL}" ]]; then
+            echo "::notice::Discord SDK secret is unavailable; compiling the app without the optional native SDK."
+            exit 0
+          fi
+          echo "::add-mask::${SDK_DOWNLOAD_URL}"
+          archive="$RUNNER_TEMP/DiscordSocialSdk-1.11.25943.zip"
+          mkdir -p core/discord/libs
+          curl --fail --location --silent --show-error \
+            --retry 2 --retry-all-errors --connect-timeout 30 --max-time 3000 \
+            "$SDK_DOWNLOAD_URL" --output "$archive"
+          unzip -p "$archive" discord_social_sdk/lib/release/discord_partner_sdk.aar \
+            > core/discord/libs/discord_partner_sdk.aar
+          test -s core/discord/libs/discord_partner_sdk.aar
+          echo "Prepared official Discord Social SDK release AAR."
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
