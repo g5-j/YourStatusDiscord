@@ -15,7 +15,8 @@ object DiscordPresenceClient {
         val name: String?,
         val details: String?,
         val state: String?,
-        val startedAtSeconds: Long
+        val startedAtSeconds: Long,
+        val activityType: Int
     )
 
     private var lastPublishedPresence: PublishedPresence? = null
@@ -54,18 +55,19 @@ object DiscordPresenceClient {
         name: String?,
         details: String? = null,
         state: String? = null,
-        startedAtSeconds: Long = 0L
+        startedAtSeconds: Long = 0L,
+        activityType: Int = 0
     ) {
         if (!nativeClientStarted && !start()) return
         val normalizedName = name?.trim()?.takeIf(String::isNotEmpty)
         val normalizedDetails = details?.trim()?.takeIf(String::isNotEmpty)
         val normalizedState = state?.trim()?.takeIf(String::isNotEmpty)
         val timestamp = if (normalizedName == null) 0L else startedAtSeconds
-        val presence = PublishedPresence(normalizedName, normalizedDetails, normalizedState, timestamp)
+        val presence = PublishedPresence(normalizedName, normalizedDetails, normalizedState, timestamp, activityType)
         if (presence == lastPublishedPresence) return
 
         try {
-            if (nativeUpdatePresence(normalizedName, normalizedDetails, normalizedState, timestamp)) {
+            if (nativeUpdatePresence(normalizedName, normalizedDetails, normalizedState, timestamp, activityType)) {
                 lastPublishedPresence = presence
             }
         } catch (error: Throwable) {
@@ -81,6 +83,7 @@ object DiscordPresenceClient {
         name: String?,
         details: String?,
         state: String?,
-        startedAtSeconds: Long
+        startedAtSeconds: Long,
+        activityType: Int
     ): Boolean
 }
