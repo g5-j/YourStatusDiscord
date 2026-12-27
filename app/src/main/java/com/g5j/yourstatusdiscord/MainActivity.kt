@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.g5j.yourstatusdiscord.design.YourStatusTheme
+import com.g5j.yourstatusdiscord.discord.DiscordPresenceClient
 import com.g5j.yourstatusdiscord.feature.home.HomeScreen
 import com.g5j.yourstatusdiscord.feature.settings.SettingsScreen
 import com.g5j.yourstatusdiscord.monitoring.MonitoringStateStore
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         usageAccessManager = UsageAccessManager(this)
         monitoringStateStore = MonitoringStateStore(this)
+        DiscordPresenceClient.initialize(this)
         usageAccessGranted.value = usageAccessManager.hasAccess()
 
         setContent {
@@ -53,7 +55,11 @@ class MainActivity : ComponentActivity() {
                 onOpenUsageAccess = {
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 },
-                onStartMonitoring = { MonitoringForegroundService.start(this) },
+                onStartMonitoring = {
+                    DiscordPresenceClient.initialize(this)
+                    DiscordPresenceClient.start()
+                    MonitoringForegroundService.start(this)
+                },
                 onStopMonitoring = { MonitoringForegroundService.stop(this) }
             )
         }
@@ -63,7 +69,14 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (::usageAccessManager.isInitialized) {
             usageAccessGranted.value = usageAccessManager.hasAccess()
+            DiscordPresenceClient.initialize(this)
             if (usageAccessGranted.value) {
+                if (monitoringStateStore.isEnabled()) {
+                    DiscordPresenceClient.start()
+                    DiscordPresenceClient.update(
+                        monitoringStateStore.readSnapshot().foregroundAppState.current?.label
+                    )
+                }
                 MonitoringForegroundService.ensureStartedIfEnabled(this)
             } else if (::monitoringStateStore.isInitialized && monitoringStateStore.isEnabled()) {
                 MonitoringForegroundService.stop(this)
