@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.g5j.yourstatusdiscord.feature.home"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
     compileOptions {
