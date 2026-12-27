@@ -108,7 +108,16 @@ jobs:
               echo "### $variant headers"
               find "$root/aar-$variant" -type f \( -name 'discordpp.h' -o -name 'cdiscord.h' \) -print0 | while IFS= read -r -d '' header; do
                 echo "--- $header"
-                grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' "$header" | sed -n '1,180p' || true
+                grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' "$header" | sed -n '1,220p' || true
+                echo "Client API declarations:"
+                grep -nE 'SetApplicationId|UpdateRichPresence|void Connect|Connect\(|Disconnect\(|ClientCreateOptions|Create\(' "$header" | sed -n '1,120p' || true
+                echo "Client class declaration context:"
+                client_line="$(grep -nE '^class Client([ :]|$)' "$header" | tail -1 | cut -d: -f1 || true)"
+                if [[ -n "$client_line" ]]; then
+                  from=$((client_line > 5 ? client_line - 5 : 1))
+                  to=$((client_line + 220))
+                  sed -n "${from},${to}p" "$header"
+                fi
               done
             done
             echo
