@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.g5j.yourstatusdiscord.discord.DiscordPresenceClient
 import com.g5j.yourstatusdiscord.monitoring.ForegroundAppDetector
 import com.g5j.yourstatusdiscord.monitoring.MonitoringStateStore
+import com.g5j.yourstatusdiscord.monitoring.PresenceSettingsStore
 import com.g5j.yourstatusdiscord.monitoring.UsageAccessManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,9 @@ import kotlinx.coroutines.flow.collect
 
 class MonitoringForegroundService : Service() {
     private lateinit var stateStore: MonitoringStateStore
+    private lateinit var presenceSettingsStore: PresenceSettingsStore
+    private var activePresencePackage: String? = null
+    private var activePresenceStartedAtSeconds: Long = 0L
     private var serviceScope: CoroutineScope? = null
     private var monitoringJob: Job? = null
     private var screenReceiverRegistered = false
@@ -47,6 +51,7 @@ class MonitoringForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         stateStore = MonitoringStateStore(this)
+        presenceSettingsStore = PresenceSettingsStore(this)
         createNotificationChannel()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -112,7 +117,31 @@ class MonitoringForegroundService : Service() {
             try {
                 ForegroundAppDetector(applicationContext).observe().collect { state ->
                     stateStore.updateForegroundAppState(state)
-                    DiscordPresenceClient.update(state.current?.label)
+                    val foregroundApp = state.current
+                    if (foregroundApp == null) {
+                        activePresencePackage = null
+                        activePresenceStartedAtSeconds = 0L
+                        DiscordPresenceClient.clear()
+                    } else {
+                        if (foregroundApp.packageName != activePresencePackage) {
+                            activePresencePackage = foregroundApp.packageName
+                            activePresenceStartedAtSeconds = System.currentTimeMillis() / 1_000L
+                        }
+                        val presence = presenceSettingsStore.createPresence(
+                            foregroundApp,
+                            activePresenceStartedAtSeconds
+                        )
+                        if (presence == null) {
+                            DiscordPresenceClient.clear()
+                        } else {
+                            DiscordPresenceClient.update(
+                                presence.name,
+                                presence.details,
+                                presence.state,
+                                presence.startedAtSeconds
+                            )
+                        }
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
