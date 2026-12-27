@@ -81,9 +81,6 @@ class MainActivity : ComponentActivity() {
             if (usageAccessGranted.value) {
                 if (monitoringStateStore.isEnabled()) {
                     DiscordPresenceClient.start()
-                    DiscordPresenceClient.update(
-                        monitoringStateStore.readSnapshot().foregroundAppState.current?.label
-                    )
                 }
                 MonitoringForegroundService.ensureStartedIfEnabled(this)
             } else if (::monitoringStateStore.isInitialized && monitoringStateStore.isEnabled()) {
