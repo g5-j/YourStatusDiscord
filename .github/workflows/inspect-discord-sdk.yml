@@ -106,7 +106,7 @@ jobs:
             echo "## SDK C/C++ public headers"
             for variant in debug release; do
               echo "### $variant headers"
-              find "$root/aar-$variant" -type f \\( -name 'discordpp.h' -o -name 'cdiscord.h' \\) -print0 | while IFS= read -r -d '' header; do
+              find "$root/aar-$variant" -type f \( -name 'discordpp.h' -o -name 'cdiscord.h' \) -print0 | while IFS= read -r -d '' header; do
                 echo "--- $header"
                 grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' "$header" | sed -n '1,180p' || true
               done
