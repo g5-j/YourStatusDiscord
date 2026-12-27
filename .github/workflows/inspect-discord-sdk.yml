@@ -93,16 +93,6 @@ jobs:
               done
             done
             echo
-            echo "## Java/Kotlin API classes"
-            for variant in debug release; do
-              echo "### $variant"
-              if [[ -f "$root/aar-$variant/classes.jar" ]]; then
-                jar tf "$root/aar-$variant/classes.jar" | sed -n '1,250p'
-              else
-                echo "No classes.jar"
-              fi
-            done
-            echo
             echo "## SDK C/C++ public headers"
             for variant in debug release; do
               echo "### $variant headers"
@@ -118,6 +108,10 @@ jobs:
                   to=$((client_line + 220))
                   sed -n "${from},${to}p" "$header"
                 fi
+                echo "Client constructor / connection / presence implementation declarations:"
+                sed -n '3900,4025p' "$header"
+                sed -n '5000,5100p' "$header"
+                sed -n '5380,5420p' "$header"
               done
             done
             echo
@@ -127,7 +121,7 @@ jobs:
               for jarfile in "$root/aar-$variant/libs/discord_partner_sdk.jar" "$root/aar-$variant/libs/libwebrtc.jar"; do
                 if [[ -f "$jarfile" ]]; then
                   echo "--- $jarfile"
-                  jar tf "$jarfile" | grep '\\.class$' | sed -n '1,200p' || true
+                  jar tf "$jarfile" | sed -n '1,200p' || true
                 fi
               done
             done
