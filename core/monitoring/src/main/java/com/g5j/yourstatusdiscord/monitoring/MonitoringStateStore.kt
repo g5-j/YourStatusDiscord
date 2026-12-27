@@ -2,6 +2,7 @@ package com.g5j.yourstatusdiscord.monitoring
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -53,6 +54,7 @@ class MonitoringStateStore(context: Context) {
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(): Flow<MonitoringSnapshot> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
             trySend(readSnapshot())
