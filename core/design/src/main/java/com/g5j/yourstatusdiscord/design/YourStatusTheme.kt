@@ -40,9 +40,8 @@ fun YourStatusTheme(
         "light" -> false
         else -> systemDark
     }
-    val background = if (isDark) Color(0xFF000000) else MiuixTheme.colorScheme.background
-
     MiuixTheme(controller = controller) {
+        val background = if (isDark) Color(0xFF000000) else MiuixTheme.colorScheme.background
         SideEffect {
             val window = (context as? Activity)?.window
             if (window != null) {
