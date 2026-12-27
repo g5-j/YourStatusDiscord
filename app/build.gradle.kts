@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.g5j.yourstatusdiscord"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.g5j.yourstatusdiscord"
