@@ -126,6 +126,13 @@ Use MVVM, Kotlin Coroutines, and Flow where appropriate. Keep platform services 
 
 ## 7. Current repository state
 
-The repository was confirmed accessible and empty at initial inspection. The first implementation commits now add a multi-module Android project, Kotlin/Compose build configuration, Miuix theme integration, initial Home and Settings screens, and GitHub Actions build automation.
+The repository now contains a multi-module Android project, Kotlin/Compose build configuration, Miuix theme integration, Home and Settings screens, and GitHub Actions build automation.
 
-The first CI run is in progress. No Gradle wrapper JAR, Discord SDK binaries, or APK are committed. CI installs Gradle 8.13 directly; local wrapper generation is deferred until the first CI build confirms the selected toolchain. Discord SDK integration remains gated on obtaining and verifying the official Android SDK package.
+Usage Access and foreground-app discovery are implemented in `:core:monitoring`:
+- `UsageAccessManager` checks `OPSTR_GET_USAGE_STATS` through `AppOpsManager`.
+- The app declares `PACKAGE_USAGE_STATS` and opens `Settings.ACTION_USAGE_ACCESS_SETTINGS` for the user to grant access.
+- `ForegroundAppDetector` consumes `UsageStatsManager.queryEvents` incrementally, resolves visible application labels, and excludes this app and the default Home launcher.
+- The dashboard shows permission state and the last external app observed.
+- Detection currently runs while the app UI is active. A foreground service for continued background monitoring is a separate, not-yet-implemented phase.
+
+The latest Usage Access implementation has been pushed to `main`; its CI build must pass before this change is considered build-verified. No Discord SDK binaries are committed. Discord SDK integration remains gated on obtaining and verifying the official Android SDK package.
