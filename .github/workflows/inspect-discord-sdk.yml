@@ -42,7 +42,7 @@ jobs:
           sha256sum "$archive" | tee "$output/sha256.txt"
 
           unzip -Z1 "$archive" > "$output/all-files.txt"
-          grep -Ei '(^|/)(android|jni|include|libs?)(/|$)|\\.(aar|so|h|hpp)$|(^|/)(license|licence|notice)([^/]*)$' \
+          grep -Ei '(^|/)(android|jni|include|libs?)(/|$)|\.(aar|so|h|hpp)$|(^|/)(license|licence|notice)([^/]*)$' \
             "$output/all-files.txt" > "$output/android-and-native-candidates.txt" || true
 
           echo "Total archive entries: $(wc -l < "$output/all-files.txt")"
