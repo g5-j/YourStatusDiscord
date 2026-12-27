@@ -35,7 +35,6 @@ jobs:
         run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Prepare official Discord Social SDK release AAR
-        if: ${{ github.event_name != 'pull_request' || secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL != '' }}
         env:
           SDK_DOWNLOAD_URL: ${{ secrets.DISCORD_SOCIAL_SDK_DOWNLOAD_URL }}
         run: |
