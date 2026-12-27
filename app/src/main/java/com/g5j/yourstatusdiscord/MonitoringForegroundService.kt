@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.g5j.yourstatusdiscord.discord.DiscordPresenceClient
 import com.g5j.yourstatusdiscord.monitoring.ForegroundAppDetector
 import com.g5j.yourstatusdiscord.monitoring.MonitoringStateStore
 import com.g5j.yourstatusdiscord.monitoring.UsageAccessManager
@@ -41,6 +42,7 @@ class MonitoringForegroundService : Service() {
             stateStore.updateForegroundAppState(
                 com.g5j.yourstatusdiscord.monitoring.ForegroundAppState()
             )
+            DiscordPresenceClient.clear()
             stopMonitoring()
             stopSelf(startId)
             return START_NOT_STICKY
@@ -61,6 +63,7 @@ class MonitoringForegroundService : Service() {
         }
 
         stateStore.setEnabled(true)
+        DiscordPresenceClient.start()
         if (monitoringJob?.isActive != true) {
             startMonitoring()
         }
@@ -74,6 +77,7 @@ class MonitoringForegroundService : Service() {
             try {
                 ForegroundAppDetector(applicationContext).observe().collect { state ->
                     stateStore.updateForegroundAppState(state)
+                    DiscordPresenceClient.update(state.current?.label)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -151,6 +155,7 @@ class MonitoringForegroundService : Service() {
     }
 
     private fun stopMonitoring() {
+        DiscordPresenceClient.clear()
         monitoringJob?.cancel()
         monitoringJob = null
         serviceScope?.cancel()
