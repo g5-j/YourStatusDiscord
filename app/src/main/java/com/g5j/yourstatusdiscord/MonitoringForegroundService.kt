@@ -34,7 +34,6 @@ class MonitoringForegroundService : Service() {
     private lateinit var stateStore: MonitoringStateStore
     private var serviceScope: CoroutineScope? = null
     private var monitoringJob: Job? = null
-    private var screenOffAt: Long = 0L
     private var screenReceiverRegistered = false
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -94,7 +93,6 @@ class MonitoringForegroundService : Service() {
     }
 
     private fun scheduleIdleShutdown() {
-        screenOffAt = System.currentTimeMillis()
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -104,7 +102,6 @@ class MonitoringForegroundService : Service() {
     }
 
     private fun cancelIdleShutdown() {
-        screenOffAt = 0L
         cancelIdleShutdown(this)
     }
 
