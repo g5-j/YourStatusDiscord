@@ -2,6 +2,7 @@ package com.g5j.yourstatusdiscord.design
 
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -32,24 +33,26 @@ fun YourStatusTheme(
     val controller = remember(mode) { ThemeController(mode) }
     val context = LocalContext.current
     val view = LocalView.current
+    val systemDark = isSystemInDarkTheme()
+    val isDark = when (themeMode) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
 
     MiuixTheme(controller = controller) {
-        val colors = MiuixTheme.colorScheme
-        val isDark = mode == ColorSchemeMode.Dark ||
-            (mode != ColorSchemeMode.Light && MiuixTheme.colorSchemeMode == ColorSchemeMode.Dark)
-
+        val background = MiuixTheme.colorScheme.background
         SideEffect {
             val window = (context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = colors.background.toArgb()
-                window.navigationBarColor = colors.background.toArgb()
+                window.statusBarColor = background.toArgb()
+                window.navigationBarColor = background.toArgb()
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !isDark
                     isAppearanceLightNavigationBars = !isDark
                 }
             }
         }
-
         content()
     }
 }
