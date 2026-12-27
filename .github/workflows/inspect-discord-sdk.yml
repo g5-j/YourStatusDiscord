@@ -133,8 +133,6 @@ jobs:
           } | tee "$root/report/android-sdk-inspection.md"
 
           cp "$root/report/android-sdk-inspection.md" "$root/report/README.txt"
-          cp "$root/report/sdk-archive-sha256.txt" "$root/report/"
-          cp "$root/report/archive-files.txt" "$root/report/"
 
       - name: Upload deep inspection report
         uses: actions/upload-artifact@v4
