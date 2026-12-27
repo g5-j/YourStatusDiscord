@@ -2,7 +2,7 @@
 
 An Android application that detects the foreground app and publishes its display name as Discord Rich Presence through Discord's official Social SDK.
 
-> **Project status:** Initial repository setup. Runtime implementation and APK are not available yet.
+> **Project status:** Android multi-module scaffold and initial Miuix UI are committed. GitHub Actions is validating the first debug build. Foreground monitoring and Discord RPC are not implemented yet.
 
 ## Product goal
 
@@ -52,4 +52,4 @@ Initial languages: English and Arabic, including full RTL support.
 
 See [Technical baseline](docs/TECHNICAL_BASELINE.md) for verified integration decisions, constraints, and implementation gates.
 
-The repository is being prepared in phases. A successful source build will not be treated as proof of Discord integration; actual Rich Presence must be verified on a physical Android device.
+The repository currently contains the Android Gradle project, modular feature/core boundaries, the initial Home and Settings UI, Arabic/English session language switching, theme selection, and Android CI. Foreground monitoring and Discord RPC remain upcoming phases. A successful source build will not be treated as proof of Discord integration; actual Rich Presence must be verified on a physical Android device.
