@@ -20,7 +20,10 @@ fun HomeScreen(
     isArabic: Boolean,
     usageAccessGranted: Boolean,
     foregroundAppState: ForegroundAppState,
-    onOpenUsageAccess: () -> Unit
+    monitoringEnabled: Boolean,
+    onOpenUsageAccess: () -> Unit,
+    onStartMonitoring: () -> Unit,
+    onStopMonitoring: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(
@@ -95,6 +98,53 @@ fun HomeScreen(
             insideMargin = androidx.compose.foundation.layout.PaddingValues(18.dp)
         ) {
             Text(
+                text = if (isArabic) "المراقبة بالخلفية" else "Background monitoring",
+                style = MiuixTheme.textStyles.title2
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when {
+                    !usageAccessGranted -> {
+                        if (isArabic) "تحتاج إلى منح صلاحية Usage Access أولاً" else "Grant Usage Access first"
+                    }
+                    monitoringEnabled -> {
+                        if (isArabic) "المراقبة تعمل حتى عند مغادرة التطبيق" else "Monitoring is active in the background"
+                    }
+                    else -> {
+                        if (isArabic) "المراقبة متوقفة" else "Monitoring is stopped"
+                    }
+                }
+            )
+            Spacer(Modifier.height(10.dp))
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = if (monitoringEnabled) onStopMonitoring else onStartMonitoring,
+                enabled = usageAccessGranted
+            ) {
+                Text(
+                    when {
+                        monitoringEnabled && isArabic -> "إيقاف المراقبة"
+                        monitoringEnabled -> "Stop monitoring"
+                        isArabic -> "تشغيل المراقبة بالخلفية"
+                        else -> "Start background monitoring"
+                    }
+                )
+            }
+            Text(
+                text = if (isArabic) {
+                    "سيظهر إشعار دائم أثناء عمل الخدمة، ويمكنك إيقافها من الإشعار. قد يوقف Android أو HyperOS الخدمة في بعض الظروف."
+                } else {
+                    "A persistent notification appears while active and includes a stop action. Android or HyperOS may still stop the service in some conditions."
+                },
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = androidx.compose.foundation.layout.PaddingValues(18.dp)
+        ) {
+            Text(
                 text = if (isArabic) "اكتشاف التطبيقات" else "Foreground app detection",
                 style = MiuixTheme.textStyles.title2
             )
@@ -102,6 +152,8 @@ fun HomeScreen(
             Text(
                 if (!usageAccessGranted) {
                     if (isArabic) "بانتظار منح الصلاحية" else "Waiting for Usage Access"
+                } else if (!monitoringEnabled) {
+                    if (isArabic) "شغّل المراقبة لبدء اكتشاف التطبيقات" else "Start monitoring to detect apps"
                 } else if (foregroundAppState.current != null) {
                     if (isArabic) "يتم رصد تطبيق في المقدمة" else "A foreground app is being detected"
                 } else {
