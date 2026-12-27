@@ -33,6 +33,15 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".MonitoringUnlockReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".MonitoringForegroundService"
             android:exported="false"
