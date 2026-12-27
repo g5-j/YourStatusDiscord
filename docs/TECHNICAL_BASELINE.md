@@ -133,6 +133,9 @@ Usage Access and foreground-app discovery are implemented in `:core:monitoring`:
 - The app declares `PACKAGE_USAGE_STATS` and opens `Settings.ACTION_USAGE_ACCESS_SETTINGS` for the user to grant access.
 - `ForegroundAppDetector` consumes `UsageStatsManager.queryEvents` incrementally, resolves visible application labels, and excludes this app and the default Home launcher.
 - The dashboard shows permission state and the last external app observed.
-- Detection currently runs while the app UI is active. A foreground service for continued background monitoring is a separate, not-yet-implemented phase.
+- `MonitoringForegroundService` now runs the detector in a user-started foreground service, persists the latest detection state locally, and exposes a persistent notification with a stop action.
+- The Home screen starts and stops monitoring explicitly. The service is resumed on app return only when the saved enabled state is still true and Usage Access remains granted.
+- Android 14+ declares the `specialUse` foreground-service type and its subtype explanation. This is a platform category requiring appropriate justification and may be reviewed under Google Play policy; it is not a guarantee against OEM or system termination.
+- No boot receiver is registered. Monitoring does not automatically start after device reboot; the user can start it again from the app.
 
 The latest Usage Access implementation has been pushed to `main`; its CI build must pass before this change is considered build-verified. No Discord SDK binaries are committed. Discord SDK integration remains gated on obtaining and verifying the official Android SDK package.
