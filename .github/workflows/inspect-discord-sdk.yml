@@ -69,6 +69,17 @@ jobs:
             echo "## Release AAR contents"
             unzip -Z1 "$root/release.aar"
             echo
+            echo "## Android Prefab metadata"
+            for variant in debug release; do
+              echo "### $variant"
+              for metadata in "$root/aar-$variant/prefab/prefab.json" "$root/aar-$variant/prefab/modules/discord_partner_sdk/module.json" "$root/aar-$variant/prefab/modules/discord_partner_sdk/libs/android.arm64-v8a/abi.json" "$root/aar-$variant/proguard.txt"; do
+                if [[ -f "$metadata" ]]; then
+                  echo "--- $metadata"
+                  cat "$metadata"
+                fi
+              done
+            done
+            echo
             echo "## Android manifests"
             for variant in debug release; do
               echo "### $variant"
