@@ -49,12 +49,12 @@ jobs:
           fi
           echo "::add-mask::${SDK_DOWNLOAD_URL}"
           archive="$RUNNER_TEMP/DiscordSocialSdk-1.11.25943.zip"
-          mkdir -p core/discord/libs
+          mkdir -p app/libs
           curl --fail --location --silent --show-error \
             --retry 2 --retry-all-errors --connect-timeout 30 --max-time 3000 \
             "$SDK_DOWNLOAD_URL" --output "$archive"
           unzip -p "$archive" discord_social_sdk/lib/release/discord_partner_sdk.aar \
-            > core/discord/libs/discord_partner_sdk.aar
+            > app/libs/discord_partner_sdk.aar
           test -s core/discord/libs/discord_partner_sdk.aar
           echo "Prepared official Discord Social SDK release AAR."
 
