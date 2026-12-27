@@ -119,6 +119,13 @@ jobs:
                   to=$((client_line + 220))
                   sed -n "${from},${to}p" "$header"
                 fi
+                echo "Implementation and export macros:"
+                grep -nE 'DISCORDPP_IMPLEMENTATION|DISCORDPP_API|DISCORDPP_EXPORT|#ifdef|#if defined' "$header" | sed -n '1,100p' || true
+                echo "C++ wrapper implementation tail:"
+                sed -n '13580,13720p' "$header"
+                echo "C API client declarations:"
+                cheader="$(dirname "$header")/cdiscord.h"
+                sed -n '1840,2040p' "$cheader"
                 echo "Client constructor / connection / presence implementation declarations:"
                 sed -n '3900,4025p' "$header"
                 sed -n '5000,5100p' "$header"
