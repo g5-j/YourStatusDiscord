@@ -55,7 +55,7 @@ jobs:
             "$SDK_DOWNLOAD_URL" --output "$archive"
           unzip -p "$archive" discord_social_sdk/lib/release/discord_partner_sdk.aar \
             > app/libs/discord_partner_sdk.aar
-          test -s core/discord/libs/discord_partner_sdk.aar
+          test -s app/libs/discord_partner_sdk.aar
           echo "Prepared official Discord Social SDK release AAR."
 
       - name: Set up Gradle
