@@ -104,12 +104,23 @@ jobs:
             done
             echo
             echo "## SDK C/C++ public headers"
-            for header in discordpp.h cdiscord.h discord_partner_sdk.h; do
-              path="$(unzip -Z1 "$archive" | grep -E "^discord_social_sdk/include/$header$" | sed -n '1p' || true)"
-              if [[ -n "$path" ]]; then
-                echo "### $header"
-                unzip -p "$archive" "$path" | grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' | sed -n '1,160p' || true
-              fi
+            for variant in debug release; do
+              echo "### $variant headers"
+              find "$root/aar-$variant" -type f \\( -name 'discordpp.h' -o -name 'cdiscord.h' \\) -print0 | while IFS= read -r -d '' header; do
+                echo "--- $header"
+                grep -nE 'class Client|SetApplicationId|UpdateRichPresence|Activity|Initialize|RunCallbacks|Connect|Disconnect|struct Activity|enum class Activity' "$header" | sed -n '1,180p' || true
+              done
+            done
+            echo
+            echo "## Java/Kotlin API classes"
+            for variant in debug release; do
+              echo "### $variant"
+              for jarfile in "$root/aar-$variant/libs/discord_partner_sdk.jar" "$root/aar-$variant/libs/libwebrtc.jar"; do
+                if [[ -f "$jarfile" ]]; then
+                  echo "--- $jarfile"
+                  jar tf "$jarfile" | grep '\\.class$' | sed -n '1,200p' || true
+                fi
+              done
             done
             echo
             echo "## License notices"
