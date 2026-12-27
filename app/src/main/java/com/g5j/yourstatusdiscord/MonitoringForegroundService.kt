@@ -10,6 +10,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.g5j.yourstatusdiscord.discord.DiscordPresenceClient
@@ -29,11 +34,37 @@ class MonitoringForegroundService : Service() {
     private lateinit var stateStore: MonitoringStateStore
     private var serviceScope: CoroutineScope? = null
     private var monitoringJob: Job? = null
+    private val idleHandler = Handler(Looper.getMainLooper())
+    private var screenOffAt: Long = 0L
+    private var screenReceiverRegistered = false
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> scheduleIdleShutdown()
+                Intent.ACTION_USER_PRESENT -> cancelIdleShutdown()
+            }
+        }
+    }
+    private val idleShutdown = Runnable {
+        if (screenOffAt != 0L) {
+            stateStore.updateForegroundAppState(com.g5j.yourstatusdiscord.monitoring.ForegroundAppState())
+            stopMonitoring()
+            stopSelf()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         stateStore = MonitoringStateStore(this)
         createNotificationChannel()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        ContextCompat.registerReceiver(this, screenStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenReceiverRegistered = true
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!powerManager.isInteractive) scheduleIdleShutdown()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -68,6 +99,17 @@ class MonitoringForegroundService : Service() {
             startMonitoring()
         }
         return START_STICKY
+    }
+
+    private fun scheduleIdleShutdown() {
+        screenOffAt = System.currentTimeMillis()
+        idleHandler.removeCallbacks(idleShutdown)
+        idleHandler.postDelayed(idleShutdown, SCREEN_OFF_TIMEOUT_MILLIS)
+    }
+
+    private fun cancelIdleShutdown() {
+        screenOffAt = 0L
+        idleHandler.removeCallbacks(idleShutdown)
     }
 
     private fun startMonitoring() {
@@ -164,6 +206,11 @@ class MonitoringForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        cancelIdleShutdown()
+        if (screenReceiverRegistered) {
+            try { unregisterReceiver(screenStateReceiver) } catch (_: IllegalArgumentException) { }
+            screenReceiverRegistered = false
+        }
         stopMonitoring()
         super.onDestroy()
     }
@@ -175,6 +222,7 @@ class MonitoringForegroundService : Service() {
         private const val NOTIFICATION_ID = 4107
         private const val STOP_REQUEST_CODE = 4108
         private const val OPEN_REQUEST_CODE = 4109
+        private const val SCREEN_OFF_TIMEOUT_MILLIS = 600_000L
         private const val ACTION_STOP = "com.g5j.yourstatusdiscord.action.STOP_MONITORING"
 
         fun start(context: Context) {
