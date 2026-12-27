@@ -162,7 +162,7 @@ private fun YourStatusApp(
                                     "Your app status on Discord"
                                 },
                                 modifier = Modifier.padding(top = 4.dp),
-                                color = MiuixTheme.colorScheme.onSurfaceVariant
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
 
