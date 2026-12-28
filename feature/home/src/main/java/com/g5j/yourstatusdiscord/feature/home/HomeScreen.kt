@@ -23,6 +23,7 @@ import com.g5j.yourstatusdiscord.monitoring.ForegroundAppState
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val GrantedGreen = Color(0xFF238636)
@@ -161,18 +162,27 @@ fun HomeScreen(
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Button(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = if (monitoringEnabled) onStopMonitoring else onStartMonitoring,
-                enabled = usageAccessGranted
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    when {
-                        monitoringEnabled && isArabic -> "إيقاف المراقبة"
-                        monitoringEnabled -> "Stop monitoring"
-                        isArabic -> "تشغيل المراقبة بالخلفية"
-                        else -> "Start background monitoring"
-                    }
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = if (monitoringEnabled) {
+                            if (isArabic) "المراقبة مفعّلة" else "Monitoring enabled"
+                        } else {
+                            if (isArabic) "المراقبة متوقفة" else "Monitoring disabled"
+                        },
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                }
+                Switch(
+                    checked = monitoringEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) onStartMonitoring() else onStopMonitoring()
+                    },
+                    enabled = usageAccessGranted
                 )
             }
             Text(
