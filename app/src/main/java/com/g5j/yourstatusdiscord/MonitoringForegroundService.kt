@@ -147,7 +147,8 @@ class MonitoringForegroundService : Service() {
                                 presence.details,
                                 presence.state,
                                 presence.startedAtSeconds,
-                                presence.activityType
+                                presence.activityType,
+                                presence.largeImageKey
                             )
                         }
                     }
