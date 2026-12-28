@@ -137,7 +137,7 @@ class PresenceSettingsStore(context: Context) {
                 details = "App name hidden",
                 state = null,
                 startedAtSeconds = startedAtSeconds,
-                activityType = 0,
+                activityType = if (kind == AppKind.VIDEO) 3 else 0,
                 largeImageKey = largeImageKey
             )
         }
