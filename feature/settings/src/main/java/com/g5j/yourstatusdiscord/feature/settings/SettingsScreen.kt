@@ -206,6 +206,9 @@ private fun AppRuleEditor(
     isArabic: Boolean
 ) {
     var rule by remember(app.packageName) { mutableStateOf(store.ruleFor(app.packageName)) }
+    val gameDetection = remember(app.packageName, app.label) {
+        store.detectGame(app.packageName, app.label)
+    }
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
         cornerRadius = 18.dp,
@@ -223,6 +226,18 @@ private fun AppRuleEditor(
             style = MiuixTheme.textStyles.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            if (isArabic) {
+                (if (gameDetection.isGame) "تم التعرف عليها كلعبة" else "لم تُصنّف كلعبة") +
+                    " • مؤشر التصنيف ${gameDetection.confidencePercent}/100"
+            } else {
+                (if (gameDetection.isGame) "Detected as a game" else "Not classified as a game") +
+                    " • Detection score ${gameDetection.confidencePercent}/100"
+            },
+            modifier = Modifier.padding(top = 4.dp),
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = MiuixTheme.textStyles.body2
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
