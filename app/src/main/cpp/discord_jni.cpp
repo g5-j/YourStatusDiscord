@@ -71,7 +71,12 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresence(
     JNIEnv* env,
     jobject,
-    jstring applicationName
+    jstring applicationName,
+    jstring detailsValue,
+    jstring stateValue,
+    jlong startedAtSeconds,
+    jint activityType,
+    jstring largeImageKeyValue
 ) {
     std::lock_guard<std::mutex> lock(g_clientMutex);
 
@@ -82,10 +87,32 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
     try {
         discordpp::Activity activity;
         const std::string name = ReadJString(env, applicationName);
+        const std::string details = ReadJString(env, detailsValue);
+        const std::string state = ReadJString(env, stateValue);
+        const std::string largeImageKey = ReadJString(env, largeImageKeyValue);
 
         if (!name.empty()) {
             activity.SetName(name);
-            activity.SetType(discordpp::ActivityTypes::Playing);
+            activity.SetStatusDisplayType(discordpp::StatusDisplayTypes::Details);
+            activity.SetType(activityType == 3
+                ? discordpp::ActivityTypes::Watching
+                : discordpp::ActivityTypes::Playing);
+            if (!details.empty()) {
+                activity.SetDetails(details);
+            }
+            if (!state.empty()) {
+                activity.SetState(state);
+            }
+            if (!largeImageKey.empty()) {
+                discordpp::ActivityAssets assets;
+                assets.SetLargeImage(largeImageKey);
+                activity.SetAssets(assets);
+            }
+            if (startedAtSeconds > 0) {
+                discordpp::ActivityTimestamps timestamps;
+                timestamps.SetStart(static_cast<uint64_t>(startedAtSeconds));
+                activity.SetTimestamps(timestamps);
+            }
         }
 
         // Android unauthenticated RPC Rich Presence does not call Client::Connect().

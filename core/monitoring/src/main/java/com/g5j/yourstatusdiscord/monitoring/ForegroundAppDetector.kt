@@ -24,11 +24,15 @@ class ForegroundAppDetector(context: Context) {
         )?.activityInfo?.packageName
     }
 
+    private val homeScreenApp: ForegroundApp?
+        get() = homePackage?.let { ForegroundApp(it, "Home Screen") }
+
     fun observe(pollIntervalMillis: Long = 1_000L): Flow<ForegroundAppState> = flow {
         var cursor = System.currentTimeMillis() - INITIAL_LOOKBACK_MILLIS
-        var current: ForegroundApp? = null
+        var current: ForegroundApp? = homeScreenApp
         var lastDetected: ForegroundApp? = null
-        emit(ForegroundAppState())
+        var screenInactive = false
+        emit(ForegroundAppState(current = current))
 
         while (true) {
             if (!usageAccessManager.hasAccess()) {
@@ -52,8 +56,12 @@ class ForegroundAppDetector(context: Context) {
                     when {
                         event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
                             event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                            screenInactive = false
                             current = packageName?.let(::resolveForegroundApp)
-                            if (current != null) lastDetected = current
+                                ?: homeScreenApp
+                            if (current != null && current?.label != "Home Screen") {
+                                lastDetected = current
+                            }
                         }
 
                         event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
@@ -63,17 +71,22 @@ class ForegroundAppDetector(context: Context) {
 
                         event.eventType == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
                             event.eventType == UsageEvents.Event.KEYGUARD_SHOWN -> {
+                            screenInactive = true
                             current = null
                         }
                     }
                 }
 
+                if (!screenInactive && current == null) {
+                    current = homeScreenApp
+                }
+
                 emit(ForegroundAppState(current = current, lastDetected = lastDetected))
                 cursor = now
             } catch (_: SecurityException) {
-                current = null
+                current = homeScreenApp
                 lastDetected = null
-                emit(ForegroundAppState())
+                emit(ForegroundAppState(current = current))
                 cursor = now - INITIAL_LOOKBACK_MILLIS
             }
 
@@ -82,7 +95,10 @@ class ForegroundAppDetector(context: Context) {
     }
 
     private fun resolveForegroundApp(packageName: String): ForegroundApp? {
-        if (packageName == ownPackage || packageName == homePackage) return null
+        if (packageName == ownPackage) return null
+        if (packageName == homePackage) {
+            return ForegroundApp(packageName = packageName, label = "Home Screen")
+        }
 
         val label = try {
             val applicationInfo = packageManager.getApplicationInfo(packageName, 0)

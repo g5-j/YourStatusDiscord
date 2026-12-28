@@ -10,11 +10,17 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.app.AlarmManager
+import android.os.SystemClock
+import android.os.PowerManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.g5j.yourstatusdiscord.discord.DiscordPresenceClient
 import com.g5j.yourstatusdiscord.monitoring.ForegroundAppDetector
 import com.g5j.yourstatusdiscord.monitoring.MonitoringStateStore
+import com.g5j.yourstatusdiscord.monitoring.PresenceSettingsStore
 import com.g5j.yourstatusdiscord.monitoring.UsageAccessManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -27,13 +33,42 @@ import kotlinx.coroutines.flow.collect
 
 class MonitoringForegroundService : Service() {
     private lateinit var stateStore: MonitoringStateStore
+    private lateinit var presenceSettingsStore: PresenceSettingsStore
+    private var activePresencePackage: String? = null
+    private var activePresenceStartedAtSeconds: Long = 0L
     private var serviceScope: CoroutineScope? = null
     private var monitoringJob: Job? = null
+    private var screenReceiverRegistered = false
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    scheduleIdleShutdown()
+                    stateStore.updateForegroundAppState(
+                        com.g5j.yourstatusdiscord.monitoring.ForegroundAppState()
+                    )
+                    activePresencePackage = null
+                    activePresenceStartedAtSeconds = 0L
+                    DiscordPresenceClient.clear()
+                }
+                Intent.ACTION_USER_PRESENT -> cancelIdleShutdown()
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         stateStore = MonitoringStateStore(this)
+        presenceSettingsStore = PresenceSettingsStore(this)
         createNotificationChannel()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        ContextCompat.registerReceiver(this, screenStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenReceiverRegistered = true
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!powerManager.isInteractive) scheduleIdleShutdown()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -70,6 +105,19 @@ class MonitoringForegroundService : Service() {
         return START_STICKY
     }
 
+    private fun scheduleIdleShutdown() {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + SCREEN_OFF_TIMEOUT_MILLIS,
+            idleTimeoutPendingIntent(this)
+        )
+    }
+
+    private fun cancelIdleShutdown() {
+        cancelIdleShutdown(this)
+    }
+
     private fun startMonitoring() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         serviceScope = scope
@@ -77,7 +125,33 @@ class MonitoringForegroundService : Service() {
             try {
                 ForegroundAppDetector(applicationContext).observe().collect { state ->
                     stateStore.updateForegroundAppState(state)
-                    DiscordPresenceClient.update(state.current?.label)
+                    val foregroundApp = state.current
+                    if (foregroundApp == null) {
+                        activePresencePackage = null
+                        activePresenceStartedAtSeconds = 0L
+                        DiscordPresenceClient.clear()
+                    } else {
+                        if (foregroundApp.packageName != activePresencePackage) {
+                            activePresencePackage = foregroundApp.packageName
+                            activePresenceStartedAtSeconds = System.currentTimeMillis() / 1_000L
+                        }
+                        val presence = presenceSettingsStore.createPresence(
+                            foregroundApp,
+                            activePresenceStartedAtSeconds
+                        )
+                        if (presence == null) {
+                            DiscordPresenceClient.clear()
+                        } else {
+                            DiscordPresenceClient.update(
+                                presence.name,
+                                presence.details,
+                                presence.state,
+                                presence.startedAtSeconds,
+                                presence.activityType,
+                                presence.largeImageKey
+                            )
+                        }
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -164,6 +238,11 @@ class MonitoringForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        cancelIdleShutdown()
+        if (screenReceiverRegistered) {
+            try { unregisterReceiver(screenStateReceiver) } catch (_: IllegalArgumentException) { }
+            screenReceiverRegistered = false
+        }
         stopMonitoring()
         super.onDestroy()
     }
@@ -175,6 +254,26 @@ class MonitoringForegroundService : Service() {
         private const val NOTIFICATION_ID = 4107
         private const val STOP_REQUEST_CODE = 4108
         private const val OPEN_REQUEST_CODE = 4109
+        private const val SCREEN_OFF_TIMEOUT_MILLIS = 600_000L
+        private const val ACTION_IDLE_TIMEOUT = "com.g5j.yourstatusdiscord.action.IDLE_TIMEOUT"
+        private const val IDLE_REQUEST_CODE = 4110
+
+        private fun idleTimeoutPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MonitoringIdleTimeoutReceiver::class.java).apply {
+                action = ACTION_IDLE_TIMEOUT
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                IDLE_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun cancelIdleShutdown(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.cancel(idleTimeoutPendingIntent(context))
+        }
         private const val ACTION_STOP = "com.g5j.yourstatusdiscord.action.STOP_MONITORING"
 
         fun start(context: Context) {
