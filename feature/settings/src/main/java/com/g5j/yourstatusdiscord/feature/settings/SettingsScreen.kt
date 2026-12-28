@@ -35,8 +35,8 @@ fun SettingsScreen(isArabic:Boolean,language:String,theme:String,onLanguageChang
             Text(if(isArabic) "اللغة" else "Language",style=MiuixTheme.textStyles.title2)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Button(Modifier.weight(1f),enabled=language!="ar",onClick={onLanguageChange("ar")}){Text("العربية")}
-                Button(Modifier.weight(1f),enabled=language!="en",onClick={onLanguageChange("en")}){Text("English")}
+                Button(modifier=Modifier.weight(1f),enabled=language!="ar",onClick={onLanguageChange("ar")}){Text("العربية")}
+                Button(modifier=Modifier.weight(1f),enabled=language!="en",onClick={onLanguageChange("en")}){Text("English")}
             }
         }
         Card(Modifier.fillMaxWidth(),cornerRadius=20.dp,insideMargin=PaddingValues(18.dp)) {
@@ -91,7 +91,7 @@ fun AppCustomizationScreen(isArabic:Boolean) {
             Text(if(isArabic) "اختر تطبيقًا لتخصيص حالته في Discord" else "Choose an app to customize its Discord presence",color=MiuixTheme.colorScheme.onSurfaceVariantSummary)
             Text(apps.size.toString()+(if(isArabic) " تطبيقًا" else " apps"),style=MiuixTheme.textStyles.body2,color=MiuixTheme.colorScheme.onSurfaceVariantSummary)
             apps.forEach { app ->
-                Button(Modifier.fillMaxWidth(),onClick={selectedPackage=app.packageName}) {
+                Button(modifier=Modifier.fillMaxWidth(),onClick={selectedPackage=app.packageName}) {
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         Image(app.icon,null,Modifier.size(42.dp).clip(RoundedCornerShape(11.dp)))
                         Column(Modifier.weight(1f).padding(start=12.dp)) {

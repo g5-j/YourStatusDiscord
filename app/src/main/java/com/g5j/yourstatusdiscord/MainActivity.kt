@@ -108,9 +108,9 @@ private fun YourStatusApp(usageAccessGranted:Boolean,onOpenUsageAccess:()->Unit,
         ) {
             Scaffold(containerColor=background,bottomBar={
                 NavigationBar {
-                    NavigationBarItem(selectedTab==MainTab.HOME.name,{selectedTab=MainTab.HOME.name},Icons.Filled.Home,if(isArabic) "الرئيسية" else "Home")
-                    NavigationBarItem(selectedTab==MainTab.APPS.name,{selectedTab=MainTab.APPS.name},Icons.Filled.Apps,if(isArabic) "التطبيقات" else "Apps")
-                    NavigationBarItem(selectedTab==MainTab.SETTINGS.name,{selectedTab=MainTab.SETTINGS.name},Icons.Filled.Settings,if(isArabic) "الإعدادات" else "Settings")
+                    NavigationBarItem(selected=selectedTab==MainTab.HOME.name,onClick={selectedTab=MainTab.HOME.name},icon=Icons.Filled.Home,label=if(isArabic) "الرئيسية" else "Home")
+                    NavigationBarItem(selected=selectedTab==MainTab.APPS.name,onClick={selectedTab=MainTab.APPS.name},icon=Icons.Filled.Apps,label=if(isArabic) "التطبيقات" else "Apps")
+                    NavigationBarItem(selected=selectedTab==MainTab.SETTINGS.name,onClick={selectedTab=MainTab.SETTINGS.name},icon=Icons.Filled.Settings,label=if(isArabic) "الإعدادات" else "Settings")
                 }
             }) { padding ->
                 Column(Modifier.fillMaxSize().background(background).padding(padding).padding(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -131,9 +131,9 @@ private fun YourStatusApp(usageAccessGranted:Boolean,onOpenUsageAccess:()->Unit,
                             label="tab-transition"
                         ) { tab ->
                             when(tab) {
-                                MainTab.HOME -> HomeScreen(isArabic,usageAccessGranted,snapshot.foregroundAppState,snapshot.enabled,onOpenUsageAccess,onStartMonitoring,onStopMonitoring)
-                                MainTab.APPS -> AppCustomizationScreen(isArabic)
-                                MainTab.SETTINGS -> SettingsScreen(isArabic,language,theme,{language=it},{theme=it})
+                                MainTab.HOME.name -> HomeScreen(isArabic,usageAccessGranted,snapshot.foregroundAppState,snapshot.enabled,onOpenUsageAccess,onStartMonitoring,onStopMonitoring)
+                                MainTab.APPS.name -> AppCustomizationScreen(isArabic)
+                                MainTab.SETTINGS.name -> SettingsScreen(isArabic,language,theme,{language=it},{theme=it})
                             }
                         }
                     }
