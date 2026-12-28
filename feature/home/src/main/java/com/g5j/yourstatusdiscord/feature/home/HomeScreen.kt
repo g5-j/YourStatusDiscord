@@ -1,6 +1,12 @@
 package com.g5j.yourstatusdiscord.feature.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -227,11 +233,14 @@ fun HomeScreen(
                 style = MiuixTheme.textStyles.title2
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                foregroundAppState.lastDetected?.label
+            AnimatedContent(
+                targetState = foregroundAppState.lastDetected?.label
                     ?: if (isArabic) "لم يتم رصد أي تطبيق بعد" else "No app detected yet",
-                style = MiuixTheme.textStyles.title3
-            )
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) },
+                label = "last-detected-app"
+            ) { appLabel ->
+                Text(appLabel, style = MiuixTheme.textStyles.title3)
+            }
             foregroundAppState.lastDetected?.let {
                 Text(
                     text = it.packageName,
@@ -251,14 +260,16 @@ private fun StatusPill(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(color)
+            .background(animateColorAsState(color, tween(240), label = "status-color").value)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            color = Color.White,
-            style = MiuixTheme.textStyles.body2
-        )
+        AnimatedContent(
+            targetState = text,
+            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+            label = "status-label"
+        ) { current ->
+            Text(text = current, color = Color.White, style = MiuixTheme.textStyles.body2)
+        }
     }
 }
