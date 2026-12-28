@@ -75,7 +75,8 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
     jstring detailsValue,
     jstring stateValue,
     jlong startedAtSeconds,
-    jint activityType
+    jint activityType,
+    jstring largeImageKeyValue
 ) {
     std::lock_guard<std::mutex> lock(g_clientMutex);
 
@@ -88,6 +89,7 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
         const std::string name = ReadJString(env, applicationName);
         const std::string details = ReadJString(env, detailsValue);
         const std::string state = ReadJString(env, stateValue);
+        const std::string largeImageKey = ReadJString(env, largeImageKeyValue);
 
         if (!name.empty()) {
             activity.SetName(name);
@@ -100,6 +102,11 @@ Java_com_g5j_yourstatusdiscord_discord_DiscordPresenceClient_nativeUpdatePresenc
             }
             if (!state.empty()) {
                 activity.SetState(state);
+            }
+            if (!largeImageKey.empty()) {
+                discordpp::ActivityAssets assets;
+                assets.SetLargeImage(largeImageKey);
+                activity.SetAssets(assets);
             }
             if (startedAtSeconds > 0) {
                 discordpp::ActivityTimestamps timestamps;
