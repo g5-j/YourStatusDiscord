@@ -228,7 +228,10 @@ class PresenceSettingsStore(context: Context) {
         val YOUTUBE_PACKAGE_NAMES = setOf(
             "com.google.android.youtube",
             "app.revanced.android.youtube",
-            "app.rvx.android.youtube"
+            "app.rvx.android.youtube",
+            "app.morphe.android.youtube",
+            "app.morpherc.android.youtube",
+            "app.morphec.android.youtube"
         )
 
         val GAME_LABEL_MARKERS = listOf(
