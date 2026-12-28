@@ -11,7 +11,8 @@ data class PresencePayload(
     val details: String?,
     val state: String?,
     val startedAtSeconds: Long,
-    val activityType: Int
+    val activityType: Int,
+    val largeImageKey: String
 )
 
 data class AppPresenceRule(
@@ -123,17 +124,23 @@ class PresenceSettingsStore(context: Context) {
         val rule = ruleFor(app.packageName)
         if (rule.excluded) return null
 
+        val kind = classify(app)
+        val largeImageKey = when (kind) {
+            AppKind.GAME -> GAME_IMAGE_ASSET
+            AppKind.VIDEO -> MEDIA_IMAGE_ASSET
+            AppKind.SOCIAL, AppKind.BROWSER, AppKind.HOME, AppKind.GENERAL -> MOBILE_IMAGE_ASSET
+        }
+
         if (rule.hideName) {
             return PresencePayload(
                 name = "Android",
                 details = "App name hidden",
                 state = null,
                 startedAtSeconds = startedAtSeconds,
-                activityType = 0
+                activityType = 0,
+                largeImageKey = largeImageKey
             )
         }
-
-        val kind = classify(app)
         val defaultName = when (kind) {
             AppKind.GAME, AppKind.VIDEO, AppKind.SOCIAL, AppKind.GENERAL -> app.label
             AppKind.BROWSER -> "Web Browser"
@@ -155,7 +162,8 @@ class PresenceSettingsStore(context: Context) {
                 .ifBlank { null },
             state = rule.customState.take(MAX_TEXT_LENGTH).ifBlank { null },
             startedAtSeconds = startedAtSeconds,
-            activityType = if (kind == AppKind.VIDEO) 3 else 0
+            activityType = if (kind == AppKind.VIDEO) 3 else 0,
+            largeImageKey = largeImageKey
         )
     }
 
@@ -224,6 +232,9 @@ class PresenceSettingsStore(context: Context) {
         const val GAME_CONFIDENCE_THRESHOLD = 60
         const val GOOGLE_PLAY_INSTALLER = "com.android.vending"
         const val GOOGLE_PLAY_GAMES_APP_ID = "com.google.android.gms.games.APP_ID"
+        const val GAME_IMAGE_ASSET = "playing"
+        const val MOBILE_IMAGE_ASSET = "mobile"
+        const val MEDIA_IMAGE_ASSET = "media"
 
         val YOUTUBE_PACKAGE_NAMES = setOf(
             "com.google.android.youtube",
